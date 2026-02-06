@@ -1,0 +1,193 @@
+dabba-de-code/
+│
+├── server.js
+├── problems.json
+├── teams.json (auto-created)
+├── package.json
+└── public/
+      ├── index.html
+      ├── chat.js
+      └── style.css
+dabba-de-code/
+│
+├── server.js
+├── problems.json
+├── teams.json (auto-created)
+├── package.json
+└── public/
+      ├── index.html
+      ├── chat.js
+      └── style.css
+[
+  "Build a real-time chat application using WebSockets.",
+  "Create a REST API for a task manager with authentication.",
+  "Develop a plagiarism checker for code submissions.",
+  "Build a URL shortener service with analytics.",
+  "Design an online voting system with secure login.",
+  "Create a mini e-commerce cart system.",
+  "Build a QR-based attendance system.",
+  "Develop a bug tracking dashboard.",
+  "Create a markdown editor with live preview.",
+  "Build a collaborative whiteboard application."
+]
+const express = require("express");
+const bodyParser = require("body-parser");
+const fs = require("fs");
+
+const app = express();
+app.use(bodyParser.json());
+app.use(express.static("public"));
+
+const PROBLEM_FILE = "problems.json";
+const TEAM_FILE = "teams.json";
+
+// Load problems
+function getProblems() {
+  return JSON.parse(fs.readFileSync(PROBLEM_FILE));
+}
+
+// Load assigned teams
+function getTeams() {
+  if (!fs.existsSync(TEAM_FILE)) {
+    fs.writeFileSync(TEAM_FILE, JSON.stringify([]));
+  }
+  return JSON.parse(fs.readFileSync(TEAM_FILE));
+}
+
+// Save team assignment
+function saveTeams(data) {
+  fs.writeFileSync(TEAM_FILE, JSON.stringify(data, null, 2));
+}
+
+app.post("/register", (req, res) => {
+  const { teamName, teamNumber } = req.body;
+
+  let teams = getTeams();
+  let problems = getProblems();
+
+  // Check if already registered
+  const existing = teams.find(t => t.teamNumber === teamNumber);
+  if (existing) {
+    return res.json(existing);
+  }
+
+  // Get unassigned problems
+  const assignedProblems = teams.map(t => t.problem);
+  const availableProblems = problems.filter(p => !assignedProblems.includes(p));
+
+  if (availableProblems.length === 0) {
+    return res.status(400).json({ message: "All problems assigned!" });
+  }
+
+  // Random unique problem
+  const problem = availableProblems[Math.floor(Math.random() * availableProblems.length)];
+
+  const newTeam = { teamName, teamNumber, problem };
+  teams.push(newTeam);
+  saveTeams(teams);
+
+  res.json(newTeam);
+});
+
+app.get("/teams", (req, res) => {
+  res.json(getTeams());
+});
+
+app.listen(3000, () => {
+  console.log("🚀 Dabba-De-Code running on http://localhost:3000");
+});
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dabba-De-Code</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="chatbox">
+    <h2>🎯 Welcome to Dabba-De-Code</h2>
+    <div id="chat">
+      <p>Enter your Team Name:</p>
+      <input type="text" id="teamName" placeholder="Team Name">
+      <p>Enter your Team Number:</p>
+      <input type="text" id="teamNumber" placeholder="Team Number">
+      <button onclick="submitTeam()">Submit</button>
+    </div>
+  </div>
+
+  <script src="chat.js"></script>
+</body>
+</html>
+async function submitTeam() {
+  const teamName = document.getElementById("teamName").value;
+  const teamNumber = document.getElementById("teamNumber").value;
+
+  const response = await fetch("/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ teamName, teamNumber })
+  });
+
+  const data = await response.json();
+
+  if (data.problem) {
+    localStorage.setItem("teamData", JSON.stringify(data));
+    window.location.href = "problem.html";
+  } else {
+    alert(data.message);
+  }
+}
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Your Assigned Problem</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="chatbox">
+    <h2>🧠 Problem Assigned</h2>
+    <div id="problem"></div>
+  </div>
+
+  <script>
+    const data = JSON.parse(localStorage.getItem("teamData"));
+    document.getElementById("problem").innerHTML = `
+      <p><strong>Team:</strong> ${data.teamName}</p>
+      <p><strong>Team Number:</strong> ${data.teamNumber}</p>
+      <p><strong>Problem:</strong> ${data.problem}</p>
+    `;
+  </script>
+</body>
+</html>
+body {
+  background: #111;
+  color: white;
+  font-family: Arial;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.chatbox {
+  background: #1e1e1e;
+  padding: 30px;
+  border-radius: 12px;
+  width: 400px;
+  text-align: center;
+}
+
+input {
+  width: 90%;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 6px;
+  border: none;
+}
+
+button {
+  padding: 10px 20px;
+  background: orange;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
